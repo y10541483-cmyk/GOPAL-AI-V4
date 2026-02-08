@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gopal AI | Professional Interface</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#09090b', // Zinc 950
+                        surface: '#18181b',    // Zinc 900
+                        surface2: '#27272a',   // Zinc 800
+                        primary: '#3b82f6',    // Blue 500
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+        
+        /* Typing Animation */
+        .typing-dot {
+            animation: bounce 1.4s infinite ease-in-out both;
+            height: 6px; width: 6px; background: #a1a1aa; border-radius: 50%; display: inline-block;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        /* Markdown Styling */
+        .prose pre { background: #18181b !important; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; border: 1px solid #27272a; }
+        .prose code { color: #e4e4e7; background: #27272a; padding: 0.15rem 0.3rem; border-radius: 0.25rem; font-size: 0.85em; font-family: monospace; }
+        .prose pre code { background: transparent; padding: 0; color: inherit; border: none; }
+        .prose p { margin-bottom: 0.75rem; line-height: 1.6; }
+        .prose ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .prose strong { color: #fff; font-weight: 600; }
+    </style>
+</head>
+<body class="bg-background text-gray-200 h-screen flex overflow-hidden selection:bg-blue-500/30">
+
+    <div id="authModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center transition-opacity duration-300">
+        <div class="bg-surface border border-surface2 rounded-2xl p-8 w-full max-w-md shadow-2xl transform scale-100">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+                    <i class="fas fa-shield-alt text-2xl text-red-500"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Security Check</h3>
+                <p class="text-gray-400 text-sm mt-2">Enter the Gopal AI Admin Password to unlock settings.</p>
+            </div>
+            
+            <div class="relative mb-6">
+                <i class="fas fa-key absolute left-4 top-3.5 text-gray-500"></i>
+                <input type="password" id="adminPassInput" class="w-full bg-background border border-surface2 rounded-xl pl-10 pr-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none transition-all placeholder-gray-600" placeholder="Password...">
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeModal('authModal')" class="flex-1 px-4 py-3 bg-surface2 hover:bg-gray-700 rounded-xl text-gray-300 font-medium transition-colors">Cancel</button>
+                <button onclick="verifyAdmin()" class="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold shadow-lg shadow-red-900/20 transition-all transform hover:scale-[1.02]">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center">
+        <div class="bg-surface border border-surface2 rounded-2xl p-8 w-full max-w-lg shadow-2xl relative">
+            <button onclick="closeModal('settingsModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2 rounded-lg hover:bg-surface2 transition-colors"><i class="fas fa-times text-xl"></i></button>
+            
+            <h3 class="text-2xl font-bold mb-1 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Gopal AI Settings</h3>
+            <p class="text-gray-500 text-sm mb-6">Configure your connection parameters.</p>
+            
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">API Provider Key (OpenRouter)</label>
+                    <div class="relative">
+                        <i class="fas fa-key absolute left-4 top-3.5 text-gray-500"></i>
+                        <input type="password" id="apiKeyInput" class="w-full bg-background border border-surface2 rounded-xl pl-10 pr-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none transition-all" placeholder="sk-or-...">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">AI Model ID</label>
+                    <div class="relative">
+                        <i class="fas fa-microchip absolute left-4 top-3.5 text-gray-500"></i>
+                        <input type="text" id="modelInput" class="w-full bg-background border border-surface2 rounded-xl pl-10 pr-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none transition-all" placeholder="google/gemini-2.0-flash-001">
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2 flex items-center gap-1"><i class="fas fa-info-circle"></i> Default: google/gemini-2.0-flash-001</p>
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <button onclick="saveSettings()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-save"></i> Save Configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-72 bg-surface border-r border-surface2 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out z-40 flex flex-col">
+        <div class="p-5 flex items-center justify-between border-b border-surface2/50">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                    <i class="fas fa-brain text-white text-sm"></i>
+                </div>
+                <h1 class="font-bold text-lg tracking-tight text-white">Gopal AI</h1>
+            </div>
+            <button class="md:hidden text-gray-400 hover:text-white" onclick="toggleSidebar()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="p-4">
+            <button onclick="createNewChat()" class="w-full py-3 px-4 bg-background hover:bg-surface2 border border-surface2 rounded-xl flex items-center gap-3 transition-all group text-sm font-medium text-gray-300 hover:text-white shadow-sm">
+                <div class="w-6 h-6 rounded-full bg-surface2 group-hover:bg-blue-600/20 flex items-center justify-center transition-colors">
+                    <i class="fas fa-plus text-xs text-blue-400"></i>
+                </div>
+                New Chat
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1" id="historyList">
+            </div>
+
+        <div class="p-4 border-t border-surface2/50 bg-surface">
+            <button onclick="openAdminPanel()" class="w-full py-3 px-4 text-left text-sm text-gray-400 hover:text-white hover:bg-surface2 rounded-xl flex items-center gap-3 transition-colors">
+                <i class="fas fa-cog text-gray-500"></i> Settings & API
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full relative md:ml-72 bg-background">
+        <header class="h-16 flex items-center justify-between px-4 border-b border-surface2 bg-background/80 backdrop-blur z-30 sticky top-0">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="md:hidden p-2 text-gray-400 hover:text-white rounded-lg hover:bg-surface2">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <span id="currentModelDisplay" class="text-xs font-mono text-gray-500 bg-surface2 px-2 py-1 rounded">Model: Not Set</span>
+            </div>
+            <div class="text-xs text-gray-600">v2.0 Stable</div>
+        </header>
+
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 scroll-smooth">
+            <div id="welcomeState" class="h-full flex flex-col items-center justify-center text-center p-6 opacity-100 transition-opacity">
+                <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center mb-6 shadow-2xl shadow-blue-900/20">
+                    <i class="fas fa-sparkles text-3xl text-white"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-white mb-2">Hello, I am Gopal AI</h2>
+                <p class="text-gray-400 max-w-md">I am ready to assist you. Please unlock settings with the admin password to configure your API key.</p>
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-lg">
+                    <div class="p-4 bg-surface rounded-xl border border-surface2 text-sm text-gray-400 hover:border-gray-600 cursor-pointer transition-colors" onclick="fillInput('Explain Quantum Computing like I am 5')">"Explain Quantum Computing..."</div>
+                    <div class="p-4 bg-surface rounded-xl border border-surface2 text-sm text-gray-400 hover:border-gray-600 cursor-pointer transition-colors" onclick="fillInput('Write a Javascript function to reverse a string')">"Write a JS code snippet..."</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 bg-background border-t border-surface2">
+            <div class="max-w-4xl mx-auto relative bg-surface rounded-2xl border border-surface2 shadow-lg focus-within:ring-2 focus-within:ring-blue-500/50 focus-within:border-transparent transition-all">
+                <textarea id="userInput" rows="1" class="w-full bg-transparent text-white rounded-2xl pl-4 pr-14 py-4 focus:outline-none resize-none overflow-hidden max-h-48" placeholder="Message Gopal AI..."></textarea>
+                <button onclick="sendMessage()" id="sendBtn" class="absolute right-2 bottom-2 p-2.5 bg-white text-black rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-arrow-up"></i>
+                </button>
+            </div>
+            <p class="text-center text-[10px] text-gray-600 mt-2 font-mono">Gopal AI can make mistakes. Check important info.</p>
+        </div>
+    </main>
+
+    <div id="toastContainer" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[110] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // --- CONSTANTS & STATE ---
+        const CONSTANTS = {
+            ADMIN_PASS: 'Gopal123Gopal123123',
+            DEFAULT_MODEL: 'google/gemini-2.0-flash-001'
+        };
+
+        let state = {
+            chats: [],
+            currentChatId: null,
+            apiKey: '',
+            model: CONSTANTS.DEFAULT_MODEL,
+            isAdminUnlocked: false
+        };
+
+        // --- DOM ELEMENTS ---
+        const el = (id) => document.getElementById(id);
+        const els = {
+            chatContainer: el('chatContainer'),
+            userInput: el('userInput'),
+            historyList: el('historyList'),
+            welcomeState: el('welcomeState'),
+            modelDisplay: el('currentModelDisplay'),
+            sidebar: el('sidebar')
+        };
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderHistory();
+            updateModelDisplay();
+            
+            // Textarea Auto-expand
+            els.userInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+                if(this.value === '') this.style.height = 'auto';
+            });
+
+            // Enter to Send
+            els.userInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Password Enter
+            el('adminPassInput').addEventListener('keydown', (e) => {
+                if(e.key === 'Enter') verifyAdmin();
+            });
+
+            // Load latest chat
+            if (state.chats.length > 0) {
+                loadChat(state.chats[0].id);
+            }
+        });
+
+        // --- DATA PERSISTENCE ---
+        function loadState() {
+            try {
+                const savedChats = localStorage.getItem('gopal_chats');
+                const savedKey = localStorage.getItem('gopal_apiKey');
+                const savedModel = localStorage.getItem('gopal_model');
+                
+                if (savedChats) state.chats = JSON.parse(savedChats);
+                if (savedKey) state.apiKey = savedKey;
+                if (savedModel) state.model = savedModel;
+            } catch (e) {
+                console.error("Storage Error:", e);
+                showToast('Could not load local storage', 'error');
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('gopal_chats', JSON.stringify(state.chats));
+                localStorage.setItem('gopal_apiKey', state.apiKey);
+                localStorage.setItem('gopal_model', state.model);
+            } catch (e) {
+                console.error("Save Error:", e);
+            }
+        }
+
+        // --- ADMIN & SETTINGS ---
+        function openAdminPanel() {
+            if (state.isAdminUnlocked) {
+                openSettings();
+            } else {
+                el('authModal').classList.remove('hidden');
+                setTimeout(() => el('adminPassInput').focus(), 100);
+            }
+        }
+
+        function verifyAdmin() {
+            const input = el('adminPassInput');
+            if (input.value.trim() === CONSTANTS.ADMIN_PASS) {
+                state.isAdminUnlocked = true;
+                closeModal('authModal');
+                openSettings();
+                showToast('Welcome, Administrator', 'success');
+                input.value = '';
+            } else {
+                showToast('Access Denied', 'error');
+                input.classList.add('border-red-500');
+                input.classList.add('shake'); // CSS animation could be added here
+                setTimeout(() => input.classList.remove('border-red-500'), 2000);
+            }
+        }
+
+        function openSettings() {
+            el('apiKeyInput').value = state.apiKey;
+            el('modelInput').value = state.model;
+            el('settingsModal').classList.remove('hidden');
+        }
+
+        function saveSettings() {
+            const newKey = el('apiKeyInput').value.trim();
+            const newModel = el('modelInput').value.trim() || CONSTANTS.DEFAULT_MODEL;
+
+            if (!newKey) {
+                showToast('API Key cannot be empty', 'error');
+                return;
+            }
+
+            state.apiKey = newKey;
+            state.model = newModel;
+            saveState();
+            updateModelDisplay();
+            closeModal('settingsModal');
+            showToast('System Configured', 'success');
+        }
+
+        function closeModal(id) {
+            el(id).classList.add('hidden');
+        }
+
+        function updateModelDisplay() {
+            els.modelDisplay.innerText = state.model.split('/').pop(); // Show only last part of model name
+        }
+
+        // --- CHAT LOGIC ---
+        function createNewChat() {
+            const newChat = {
+                id: Date.now().toString(),
+                title: 'New Conversation',
+                timestamp: Date.now(),
+                messages: []
+            };
+            state.chats.unshift(newChat);
+            saveState();
+            loadChat(newChat.id);
+            if(window.innerWidth < 768) toggleSidebar();
+        }
+
+        function loadChat(id) {
+            state.currentChatId = id;
+            const chat = state.chats.find(c => c.id === id);
+            if (!chat) return;
+
+            els.chatContainer.innerHTML = '';
+            
+            if (chat.messages.length === 0) {
+                els.chatContainer.appendChild(els.welcomeState);
+                els.welcomeState.style.display = 'flex';
+            } else {
+                els.welcomeState.style.display = 'none';
+                chat.messages.forEach(msg => renderMessage(msg.role, msg.content));
+            }
+            renderHistory();
+        }
+
+        function fillInput(text) {
+            els.userInput.value = text;
+            els.userInput.focus();
+        }
+
+        async function sendMessage() {
+            const text = els.userInput.value.trim();
+            if (!text) return;
+
+            if (!state.apiKey) {
+                showToast('API Key Missing. Go to Settings.', 'error');
+                openAdminPanel();
+                return;
+            }
+
+            // UI Cleanup
+            els.userInput.value = '';
+            els.userInput.style.height = 'auto';
+            if(els.welcomeState.style.display !== 'none') els.welcomeState.style.display = 'none';
+
+            // Ensure Chat Exists
+            if (!state.currentChatId) {
+                createNewChat();
+                // Remove the welcome state caused by createNewChat since we are sending immediately
+                els.chatContainer.innerHTML = ''; 
+            }
+
+            // 1. User Message
+            addMessageToData(state.currentChatId, 'user', text);
+            renderMessage('user', text);
+
+            // 2. Loading State
+            const loadingId = 'loading-' + Date.now();
+            renderLoading(loadingId);
+
+            // 3. API Call
+            try {
+                const response = await fetchOpenRouter(text);
+                removeLoading(loadingId);
+                
+                // 4. AI Message
+                addMessageToData(state.currentChatId, 'assistant', response);
+                renderMessage('assistant', response);
+                
+                // 5. Update Title (if new)
+                const chat = state.chats.find(c => c.id === state.currentChatId);
+                if (chat.messages.length <= 2) {
+                    chat.title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
+                    saveState();
+                    renderHistory();
+       
